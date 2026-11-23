@@ -109,8 +109,8 @@ program simu
     contains
 
 
-    subroutine bubbles(tau_f,p_0,boundary,bubble_array_deb,r_max,cell,N_f,N_bub,N_cells,mt,mti)
-        type(cells),allocatable :: cell(:,:,:)
+    subroutine bubbles(tau_f,p_0,boundary,bubble_array_deb,largest_bubbles,r_max,cell,N_f,N_bub,N_cells,mt,mti)
+        type(cells),allocatable :: cell(:,:,:),largest_bubbles
         type(bstack),allocatable:: bubble_array_deb(:)
         integer, dimension(0:N-1) :: mt !Had save
         integer                :: mti  
@@ -143,7 +143,8 @@ program simu
         tau1 = next_nucleation_time(tau_initial,N_f,mt,mti) !First nucleation time  
         !print *,tau1
         !r_max=ceiling(2.0_qp/beta*(tau_f-tau1))/2.0_qp !
-        r_max=-tau1
+        r_max=tau_f-tau1
+        r_max=ceiling(r_max/2)
         !print*,r_max
         r_max=ceiling((r_max-floor(r_max))*100)+100*floor(r_max)
         !print*,r_max,"after ceilin"
@@ -177,7 +178,7 @@ program simu
         !print*,boundary,int(2.0_qp*r_max),r_max,1/beta*(tau_f-tau1),(ceiling(2/beta*(tau_f-tau1))),ceiling(2/beta*(tau_f-tau1))/2.0_qp,N_cells,omp_get_thread_num()
         !First bubble
         location = get_random_location(boundary,mt,mti) 
-        call add_new_bubble(bubble_array_deb,location,cell,N_bub,r_max,int(N_ff),N_cells)
+        call add_new_bubble(bubble_array_deb,location,cell,N_bub,r_max,int(N_ff),N_cells,tau_f-tau1)
 
         do while(tau1 < tau_f)
             inside = .false.
@@ -200,29 +201,46 @@ program simu
 
     !            print*,N_bub
             cell_coord = floor(location(:3)/(2*r_max))+1
-            limits = search_range(cell_coord,n_cells,.true.) !Limit the search to be within the volume
-            do x=1,3
-                do y=1,3
-                    do z=1,3
-                        j=cell_coord(1)+limits(1,x)
-                        k=cell_coord(2)+limits(2,y)
-                        l=cell_coord(3)+limits(3,z)
-                            do t=1,cell(j,k,l)%count
-                                neighbor=> cell(j,k,l)%bubblearray(t)%bubble  
-                                distance = get_shortest_distance(neighbor%coordinates,location,boundary)
-                                if (distance <= neighbor%radius) then
-                                    inside = .true.
-                                    exit
-                                end if
-                            enddo
+            !limits = search_range(cell_coord,n_cells,.true.) !Limit the search to be within the volume
+            do t=1,largest_bubbles%count
+              neighbor=>largest_bubbles%bubblearray(t)%bubble 
+                distance = get_shortest_distance(neighbor%coordinates,location,boundary)
+                if (distance <= neighbor%radius) then
+                    inside = .true.
+                    exit
+                end if
+            enddo
+            do x=-1,1 !1,3
+                do y=-1,1
+                    do z=-1,1
+                        if (.not. inside) then
+                        j=modulo(cell_coord(1)-1+x,n_cells)+1
+                        k=modulo(cell_coord(2)-1+y,n_cells)+1
+                        l=modulo(cell_coord(3)-1+z,n_cells)+1
+                        !j=cell_coord(1)+limits(1,x)
+                        !k=cell_coord(2)+limits(2,y)
+                        !l=cell_coord(3)+limits(3,z)
 
+
+                        do t=1,cell(j,k,l)%count
+                            if (inside) then
+                              exit
+                            end if
+                            neighbor=> cell(j,k,l)%bubblearray(t)%bubble    
+                            distance = get_shortest_distance(neighbor%coordinates,location,boundary)
+                            if (distance <= neighbor%radius) then
+                                inside = .true.
+                                exit
+                            end if
+                        enddo
+                        endif
                     enddo
                 enddo
             enddo
 
             
             if (.not. inside) then
-                call add_new_bubble(bubble_array_deb,location,cell,N_bub,r_max,int(N_ff),int(N_cells))
+                call add_new_bubble(bubble_array_deb,location,cell,largest_bubbles,N_bub,r_max,int(N_ff),int(N_cells),tau_f-tau2)
                 !print*,tau1,N_bub               
 
             end if
@@ -254,7 +272,7 @@ program simu
         else
             print*,"Could not access /dev/urandom/"
         endif 
-        seed=1 !Note that the seed is now outside the loop in this and others
+        ! seed=1 !Note that the seed is now outside the loop in this and others
         call sgrnd(seed,mt,mti)
        ! print*,grnd(),seed,omp_get_thread_num()
     end subroutine
