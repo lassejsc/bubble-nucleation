@@ -28,7 +28,7 @@ program simu
     integer boundary,j
     real(qp) :: tau_f,p_f
     
-    type(cells),allocatable :: cell(:,:,:)
+    type(cells),allocatable :: cell(:,:,:),largest_bubbles
 
     real(qp) :: p_0,beta,volume,N_f
 
@@ -93,12 +93,13 @@ program simu
     call sed(seed,mt,mti)
     do i=1,repeats
         !print*,seed,omp_get_thread_num()
-        call bubbles(tau_f,p_f,boundary,bubble_array_deb,r_max,cell,N_f,N_bub,N_cells,mt,mti)
-        call find_clusters(bubble_array_deb,boundary,r_max,cell,N_bub,N_cells,successes)
+        call bubbles(tau_f,p_f,boundary,bubble_array_deb,largest_bubbles,r_max,cell,N_f,N_bub,N_cells,mt,mti)
+        call find_clusters(bubble_array_deb,largest_bubbles,boundary,r_max,cell,N_bub,N_cells,successes)
 
         do j=1,N_bub
             deallocate(bubble_array_deb(j)%bubble)
         enddo
+        largest_bubbles%count=0
         cell(:,:,:)%count=0
     enddo
 
@@ -144,7 +145,7 @@ program simu
         !print *,tau1
         !r_max=ceiling(2.0_qp/beta*(tau_f-tau1))/2.0_qp !
         r_max=tau_f-tau1
-        r_max=ceiling(r_max/2)
+        ! r_max=ceiling(r_max/2)
         !print*,r_max
         r_max=ceiling((r_max-floor(r_max))*100)+100*floor(r_max)
         !print*,r_max,"after ceilin"
@@ -173,18 +174,23 @@ program simu
             endif
             allocate(cell(N_cells,N_cells,N_cells))
         endif
-
+        if (.not. allocated(largest_bubbles)) then
+          allocate(largest_bubbles)
+        endif
 !        print*,r_max,N_cells,1/beta*(tau_f-tau1),2*r_max,boundary/(2*r_max)
         !print*,boundary,int(2.0_qp*r_max),r_max,1/beta*(tau_f-tau1),(ceiling(2/beta*(tau_f-tau1))),ceiling(2/beta*(tau_f-tau1))/2.0_qp,N_cells,omp_get_thread_num()
         !First bubble
         location = get_random_location(boundary,mt,mti) 
-        call add_new_bubble(bubble_array_deb,location,cell,N_bub,r_max,int(N_ff),N_cells,tau_f-tau1)
+        call add_new_bubble(bubble_array_deb,location,cell,largest_bubbles,N_bub,r_max,int(N_ff),N_cells,tau_f-tau1)
 
         do while(tau1 < tau_f)
             inside = .false.
             tau2=next_nucleation_time(tau1,N_f,mt,mti) !ok
             !print*,tau2,N_bub
-
+            if (largest_bubbles%count/=0) then 
+              print*,"Something went wrong"
+              call abort
+            end if
 
             location=get_random_location(boundary,mt,mti)
             V_overlap=0
@@ -202,14 +208,14 @@ program simu
     !            print*,N_bub
             cell_coord = floor(location(:3)/(2*r_max))+1
             !limits = search_range(cell_coord,n_cells,.true.) !Limit the search to be within the volume
-            do t=1,largest_bubbles%count
-              neighbor=>largest_bubbles%bubblearray(t)%bubble 
-                distance = get_shortest_distance(neighbor%coordinates,location,boundary)
-                if (distance <= neighbor%radius) then
-                    inside = .true.
-                    exit
-                end if
-            enddo
+            ! do t=1,largest_bubbles%count
+            !   neighbor=>largest_bubbles%bubblearray(t)%bubble 
+            !     distance = get_shortest_distance(neighbor%coordinates,location,boundary)
+            !     if (distance <= neighbor%radius) then
+            !         inside = .true.
+            !         exit
+            !     end if
+            ! enddo
             do x=-1,1 !1,3
                 do y=-1,1
                     do z=-1,1
