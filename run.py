@@ -23,11 +23,9 @@ from scipy.special import erf
 parser= argparse.ArgumentParser(add_help=False)
 parser.add_argument("-t","--transition",help="The type of transition to use, current options: fast,slow,equal_size",required=True)
 parser.add_argument("--input",help="folder to data to plot instead of running simulation",type=str,default="")
-parser.add_argument("--plot",help="Whether to plot or not",type=bool)
 parser.add_argument("--old_interval_find",help="Whether to use the old interval find method, ignore if you dont know what this does",type=bool,default=False)
 args,_ = parser.parse_known_args()
 read_data=args.input
-do_plot=args.plot
 ttype=args.transition.lower()
 if not read_data:
     if ttype=="fast":
@@ -46,7 +44,10 @@ if not read_data:
     parser.add_argument("-n","--n_repeat",help="number of trials each thread does",required=True,type=int)
     parser.add_argument("-b","--boundaries", help="list of boundary sizes to simulate",nargs='+',required=True,type=int)
     parser.add_argument("--step",help="list of boundary sizes to simulate with step",nargs=1,required=False,type=int)
-    
+else:
+    parser.add_argument("--plot",help="Whether to plot or not",type=bool)
+    parser.add_argument("--plot_stability",help="Plot data with increasing cutoff at lower boundary size",type=bool)
+
 
 parser.add_argument(
 "-h", "--help",
@@ -56,6 +57,8 @@ help="show this help message and exit"
 )
 args=parser.parse_args()
 
+
+do_plot=args.plot
 
 #Main repeats
 
@@ -279,15 +282,11 @@ if read_data:
             if live_output:
                 for line in proc.stdout:
                     print(str(line,'utf-8').rstrip('\n')) #Note that for example pip's progress bar is not displayed
-
             out,err = proc.communicate()
-        
-
         #If errors, raise an exception
         if proc.returncode!=0:
             err = str(err,'utf-8')
             raise RuntimeError(err)
-
         out = str(out,'utf-8').rstrip('\n')
         return out
 
@@ -307,7 +306,7 @@ if read_data:
     threads=None
 
     for boundary in boundaries: 
-        file=list(glob.glob(f"data_{boundary}_*.dat"))[0]
+        file=next(iter(glob.glob(f"data_{boundary}_*.dat")))
 
         #Do bunch of stupid things to get the repeats and threads
         grep=system_call(f"grep -Po repeat=\\d+ {file}")
@@ -337,9 +336,9 @@ if read_data:
     def try_fit(func,boundaries,val,val_error):
         try:
             par,cov = curve_fit(func,boundaries,val,sigma=val_error,absolute_sigma=True,maxfev=10000)
-        except:
+        except ValueError as e:
+            print(f"Fit failed for {func.to_str()}: {e}")
             return None
-        print("Val",boundaries[0],par[0],np.sqrt(np.diag(cov))[0])#,np.sqrt(np.diag(cov))[:])
         return par,cov
 
     def width_scaling(L,nu,a):
@@ -353,17 +352,18 @@ if read_data:
             b1,b2=beta
             return b1*x+b2 
         fit=odr_fit(linfit,x,tau_crit,beta0,bounds=bounds,weight_x=1/x_err**2,weight_y=1/np.array(tau_crit_err)**2)
-        print(fit.stopreason,fit.beta,fit.sd_beta, fit.beta[1]-fit.sd_beta[1],fit.beta[1]+fit.sd_beta[1]) 
+        # print(fit.stopreason,fit.beta,fit.sd_beta, fit.beta[1]-fit.sd_beta[1],fit.beta[1]+fit.sd_beta[1]) 
         return fit.beta,fit.sd_beta
 
     pars=[]
-    bounds=[]
-    for i in range(len(boundaries)):
+    for i in range(len(boundaries)-2):
         nu_scaling_fit=try_fit(width_scaling,boundaries[i:],nabla[i:],nabla_err[i:])
         if nu_scaling_fit is None:
             print("Warning: width scaling fit failed. Stopping")
             break
         par,cov=nu_scaling_fit
+
+        print(f"Boundary size: {boundaries[i]}\n\tNu exponent: {par[0]}\t\t Error: {np.sqrt(np.diag(cov))[0]}")#,np.sqrt(np.diag(cov))[:])
         #Critical exponent nu
         nu=par[0]
         nu_err=np.sqrt(np.diag(cov))[0]
@@ -372,16 +372,11 @@ if read_data:
         fbounds=([0,tau_crit[-1]*(1-0.01)],[10,tau_crit[-1]*(1+0.01)])
         finite_scaling_fit=scaling_fit(boundaries[i:],nu,nu_err,tau_crit[i:],tau_crit_err[i:],fbeta0,fbounds)
         if finite_scaling_fit is not None:
-            bounds.append(boundaries[i])
+            # bounds.append(boundaries[i])
             par,cov=finite_scaling_fit
+            print(f"\tCritical value: {par[1]}\t Error: {cov[1]}")
             pars.append([par[1],cov[1]])
-
-        print("-------")
-    padrs=np.array(pars)
-    comment = (f"Additional information:\n\
-    total_repetitions={threads*repeats}\n\
-    Data is stored in the following manner\n\
-    critical value,error, boundaries\n")
+        print("-"*os.get_terminal_size().columns)
 
 if do_plot:
     b=np.linspace(boundaries[0],boundaries[-1],100)
