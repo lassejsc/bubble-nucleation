@@ -57,11 +57,9 @@ contains
         bubble_array_deb(N_bub)%bubble%radius=bubble(4)        
         bubble_array_deb(N_bub)%bubble%in_stack=.false.
         bubble_array_deb(N_bub)%bubble%visited_global=.false.
-        
         cell_coords=floor(bubble(:3)/(2*r_max))+1
 
         bubble_array_deb(N_bub)%bubble%cell_coordinates=cell_coords
-
         if (r_final>=r_max) then 
           if (.not. allocated(largest_bubbles%bubblearray)) then
             allocate(largest_bubbles%bubblearray(N_f))
@@ -71,13 +69,12 @@ contains
           largest_bubbles%bubblearray(largest_bubbles%count)%bubble=>bubble_array_deb(N_bub)%bubble
           return
         endif
-        
         !Allocating the cell array if not allocated
         if (.not. allocated(cell(cell_coords(1),cell_coords(2),cell_coords(3))%bubblearray)) then
-            allocate(cell(cell_coords(1),cell_coords(2),cell_coords(3))%bubblearray(ceiling(3.0_qp*N_f/N_cells)))  !Consumes ton of time
+            allocate(cell(cell_coords(1),cell_coords(2),cell_coords(3))%bubblearray(ceiling(2.0_qp*N_f/N_cells)))  !Consumes ton of time
+            cell(cell_coords(1),cell_coords(2),cell_coords(3))%count=0
         endif
         cell(cell_coords(1),cell_coords(2),cell_coords(3))%count=cell(cell_coords(1),cell_coords(2),cell_coords(3))%count+1
- 
         !Update the pointer in the cell%bubblearray which is array of pointers :)
         cell(cell_coords(1),cell_coords(2),cell_coords(3))%bubblearray(cell(cell_coords(1),cell_coords(2),cell_coords(3))%count)%bubble => bubble_array_deb(N_bub)%bubble
         

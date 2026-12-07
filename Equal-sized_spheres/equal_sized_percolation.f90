@@ -83,12 +83,8 @@ program simu
     N_f=ceiling(-log(1.0_qp-phi_c)/(4.0_qp/3.0_qp*pi*r_max**(3.0_qp)*boundary**(-3.0_qp)))
     !print*,"init",N_f
  !   allocate(bubble_array_deb(2*int(N_f)))    
-    allocate(largest_bubbles)
-    largest_bubbles%count=0
-    !$OMP PARALLEL PRIVATE(bubble_array_deb,cell,N_bub,N_cells,boundary,seed,mt,mti) SHARED(repeats,successes,r_max,N_f)
-    allocate(bubble_array_deb(int(N_f)))    
-    read(args(3),*) boundary
-
+    allocate(bubble_array_deb(ceiling(1.5*int(N_f)))) 
+    !$OMP PARALLEL PRIVATE(bubble_array_deb,cell,N_bub,N_cells,seed,mt,mti) SHARED(repeats,successes,r_max,N_f,boundary)
     call sed(seed,mt,mti)
     do i=1,repeats
         call bubbles_eq(boundary,bubble_array_deb,cell,N_f,N_bub,N_cells,r_max,mt,mti)
@@ -96,6 +92,8 @@ program simu
         do j=1,N_bub
             deallocate(bubble_array_deb(j)%bubble)    
         enddo
+
+        largest_bubbles%count=0
         cell(:,:,:)%count=0
     enddo
     !$OMP END PARALLEL
@@ -126,9 +124,11 @@ program simu
         
 
         rcell=ceiling((r_max-floor(r_max))*100)+100*floor(r_max)
+
+
+
         do while(mod(boundary*100,int(2.0_qp*rcell))/=0) 
             rcell = rcell + 1
-        
             if (rcell > boundary*100) then
                 rcell=boundary*100
                 exit
@@ -137,7 +137,7 @@ program simu
 
         rcell=rcell/100.0_qp
         N_cells_prev=N_cells
-        N_cells=int(boundary/(2*rcell))
+        N_cells=ceiling(boundary/(2*rcell))
         if (N_cells==0) N_cells=1
         if (.not. allocated(cell) .or. N_cells_prev < N_cells) then
             if (allocated(cell)) then
@@ -145,7 +145,10 @@ program simu
             endif
             allocate(cell(N_cells,N_cells,N_cells))
         endif
-
+        if (.not. allocated(largest_bubbles)) then
+          allocate(largest_bubbles)
+        endif
+        
         do i=1,int(N_f)
             location = get_random_location(boundary,mt,mti) 
             location(4)=r_max
