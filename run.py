@@ -328,29 +328,29 @@ if read_data:
             pars.append([par[1],cov[1]])
         print("-"*os.get_terminal_size().columns)
 
-if do_plot:
+    if do_plot:
 
-    from python_src import plot 
-    #tau_crit_err_test=np.sqrt(np.array(tau_crit_err)**2)#+(boundaries**(-1/nu_err-1))**2)
-    #plt.errorbar(boundaries,tau_crit,yerr=tau_crit_err,linestyle=None)
-    # plt.plot(b,finitescaling(b,*par),label=f"Fit,err={par[0],np.sqrt(np.diag(cov))[0]}")
+        from python_src import plot 
+        #tau_crit_err_test=np.sqrt(np.array(tau_crit_err)**2)#+(boundaries**(-1/nu_err-1))**2)
+        #plt.errorbar(boundaries,tau_crit,yerr=tau_crit_err,linestyle=None)
+        # plt.plot(b,finitescaling(b,*par),label=f"Fit,err={par[0],np.sqrt(np.diag(cov))[0]}")
 
-    pars=np.array(pars)
+        pars=np.array(pars)
 
-    #FSS fit
-    plot.plot_linear_scaling(boundaries,tau_crit,tau_crit_err,full_nu,full_nu_err,full_fit,np.std(pars[:6,0]),y_var="\\eta")
-    if save_plot:
-        plt.savefig(fname="plot_linear_ffs_scaling.png")
-    else:
-        plt.show()
+        #FSS fit
+        plot.plot_linear_scaling(boundaries,tau_crit,tau_crit_err,full_nu,full_nu_err,full_fit,np.std(pars[:6,0]),y_var="\\eta")
+        if save_plot:
+            plt.savefig(fname="plot_linear_ffs_scaling.png")
+        else:
+            plt.show()
 
-    plt.cla()
+        plt.cla()
 
-    #Width scaling fit
-    nu_scaling_fit=try_fit(width_scaling,boundaries[:],nabla[:],nabla_err[:])
-    plot.plot_width_scaling(boundaries,nabla,nabla_err,nu_scaling_fit)
-    if save_plot:
-        plt.savefig(fname="plot_nu_width_scaling.png")
-    else:
-        plt.show()
+        #Width scaling fit
+        nu_scaling_fit=try_fit(width_scaling,boundaries[:],nabla[:],nabla_err[:])
+        plot.plot_width_scaling(boundaries,nabla,nabla_err,nu_scaling_fit)
+        if save_plot:
+            plt.savefig(fname="plot_nu_width_scaling.png")
+        else:
+            plt.show()
 
