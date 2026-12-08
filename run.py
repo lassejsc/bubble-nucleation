@@ -59,10 +59,10 @@ help="show this help message and exit"
 )
 args=parser.parse_args()
 
-
-do_plot=args.plot
-do_plot_stability=args.plot_stability
-save_plot=args.s
+if read_data:
+    do_plot=args.plot
+    do_plot_stability=args.plot_stability
+    save_plot=args.s
 #Main repeats
 
 if not read_data:
