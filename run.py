@@ -278,82 +278,13 @@ if not read_data:
 
 if read_data:
     
-    def system_call(cmd,live_output=False):
-        with subprocess.Popen(cmd.split(" "),stdout=subprocess.PIPE,stderr=subprocess.PIPE) as proc:
-            if live_output:
-                for line in proc.stdout:
-                    print(str(line,'utf-8').rstrip('\n')) #Note that for example pip's progress bar is not displayed
-            out,err = proc.communicate()
-        #If errors, raise an exception
-        if proc.returncode!=0:
-            err = str(err,'utf-8')
-            raise RuntimeError(err)
-        out = str(out,'utf-8').rstrip('\n')
-        return out
-
-    current_time=time.strftime('%d-%h--%H:%M',time.localtime(time.time()))
-    tau_crit=[]
-    tau_crit_err=[]
-    nabla=[]
-    nabla_err=[]
-    dat_files=sorted(glob.glob(f"{read_data}/data_*_*.dat"))
-    boundaries=[]
-
-    for file in dat_files:
-        boundary=file.split(f"{read_data}")[1].split("_")[1]
-        boundaries.append(int(boundary))
-    boundaries=sorted(boundaries)
-    repeats=None 
-    threads=None
-
-    for boundary in boundaries: 
-        file=next(iter(glob.glob(f"{read_data}/data_{boundary}_*.dat")))
-
-        #Do bunch of stupid things to get the repeats and threads
-        grep=system_call(f"grep -Po repeat=\\d+ {file}")
-        if repeats and repeats!=int(grep.split("=")[1]):
-            print("Warning: repeats differ between files, check the files. If this is intentional this can be ignored\n\
-           This was noticed for {file}")
-
-        repeats=int(grep.split("=")[1])
-
-        grep=system_call(f"grep -Po threads=\\d+ {file}")
-        if threads and threads!=int(grep.split("=")[1]):
-            print(f"Warning: threads differ between files, check the files. If this is intentional this can be ignored\n\
-            This was noticed for {file}")
-        threads=int(grep.split("=")[1])
-        boundary=file.split("_")[1] #the boundary should be in the filename
-        #The actual data
-        data=np.loadtxt(file)
-        tau_crit.append(data[0][0]) #0 
-        tau_crit_err.append(data[0][2]) #2
-        
-        nabla.append(data[0][1])  
-        nabla_err.append(data[0][3]) #2
-
-    def try_fit(func,boundaries,val,val_error):
-        try:
-            par,cov = curve_fit(func,boundaries,val,sigma=val_error,absolute_sigma=True,maxfev=10000)
-        except ValueError as e:
-            print(f"Fit failed for {func.to_str()}: {e}")
-            return None
-        return par,cov
-
-    def width_scaling(L,nu,a):
-        return L**(-1/nu)*(a)
-
-    def scaling_fit(boundaries,nu,nu_err,tau_crit,tau_crit_err,beta0,bounds):
-        from odrpack import odr_fit
-        x=np.array(boundaries)**(-1/nu)
-        x_err=1/nu**2*np.array(boundaries)**(-1/nu)*np.log(np.array(boundaries))*nu_err
-        def linfit(x,beta):
-            b1,b2=beta
-            return b1*x+b2 
-        fit=odr_fit(linfit,x,tau_crit,beta0,bounds=bounds,weight_x=1/x_err**2,weight_y=1/np.array(tau_crit_err)**2)
-        # print(fit.stopreason,fit.beta,fit.sd_beta, fit.beta[1]-fit.sd_beta[1],fit.beta[1]+fit.sd_beta[1]) 
-        return fit.beta,fit.sd_beta
-
     pars=[]
+
+    from python_src.read_data import read_dat_files
+    from python_src.scaling import scaling_fit,width_scaling,try_fit
+
+    tau_crit,tau_crit_err,nabla,nabla_err,repeats,threads,boundaries= read_dat_files(read_data)
+    current_time=time.strftime('%d-%h--%H:%M',time.localtime(time.time()))
     for i in range(len(boundaries)-2):
         nu_scaling_fit=try_fit(width_scaling,boundaries[i:],nabla[i:],nabla_err[i:])
         if nu_scaling_fit is None:
