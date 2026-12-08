@@ -12,7 +12,6 @@ from scipy import integrate
 from scipy.optimize import curve_fit
 from scipy.special import erf
 
-#This is the original code used in the thesis, I might update this later to be more clear, but I recommend making your own to use with the program
 #----------------------------------------------------------------
 #   Input parameters
 #
@@ -295,18 +294,18 @@ if read_data:
     tau_crit_err=[]
     nabla=[]
     nabla_err=[]
-    dat_files=sorted(glob.glob("data_*_*.dat"))
+    dat_files=sorted(glob.glob(f"{read_data}/data_*_*.dat"))
     boundaries=[]
 
     for file in dat_files:
-        boundary=file.split("_")[1]
+        boundary=file.split(f"{read_data}")[1].split("_")[1]
         boundaries.append(int(boundary))
     boundaries=sorted(boundaries)
     repeats=None 
     threads=None
 
     for boundary in boundaries: 
-        file=next(iter(glob.glob(f"data_{boundary}_*.dat")))
+        file=next(iter(glob.glob(f"{read_data}/data_{boundary}_*.dat")))
 
         #Do bunch of stupid things to get the repeats and threads
         grep=system_call(f"grep -Po repeat=\\d+ {file}")
@@ -367,7 +366,10 @@ if read_data:
 
         #Initial guess and bounds for ODR fit
         fbeta0=[10,tau_crit[-1]]
-        fbounds=([0,tau_crit[-1]*(1-0.01)],[10,tau_crit[-1]*(1+0.01)])
+        if tau_crit[-1]<0:
+            fbounds=([0,tau_crit[-1]*(1+0.01)],[10,tau_crit[-1]*(1-0.01)])
+        else:
+            fbounds=([0,tau_crit[-1]*(1-0.01)],[10,tau_crit[-1]*(1+0.01)])
         finite_scaling_fit=scaling_fit(boundaries[i:],nu,nu_err,tau_crit[i:],tau_crit_err[i:],fbeta0,fbounds)
 
         if i==0:
@@ -383,6 +385,10 @@ if read_data:
         print("-"*os.get_terminal_size().columns)
 
 if do_plot:
+
+
+    plt.rcParams['text.usetex'] = True
+    plt.rcParams.update({'font.size': 22})
     b=np.linspace(0,1.1*boundaries[0]**(-1/full_nu),500)
     
     x=np.array(boundaries)**(-1/full_nu)
@@ -412,7 +418,7 @@ if do_plot:
             y_fit + y_err,
             color="b",
             alpha=0.2,
-            label="±1σ fit band",
+            label=r"$\pm1\sigma$ fit band",
         )
     draw(ax)
     ax.set_xlabel(r"$L^{-1/\nu}$")
@@ -429,14 +435,14 @@ if do_plot:
     ax.xaxis.set_major_locator(matplotlib.ticker.AutoLocator())
     ax.xaxis.set_minor_locator(matplotlib.ticker.AutoMinorLocator())
 
-    ax.yaxis.set_major_locator(matplotlib.ticker.MaxNLocator(10))
+    ax.yaxis.set_major_locator(matplotlib.ticker.MaxNLocator(12))
     ax.yaxis.set_minor_locator(matplotlib.ticker.AutoMinorLocator())
 
     # ins.yaxis.set_major_locator(matplotlib.ticker.MaxNLocator(10))
     # ins.yaxis.set_minor_locator(matplotlib.ticker.AutoMinorLocator())
-    
-    ax.axvline(0, color='#999999', lw=1, ls=':', zorder=1)
-    ax.axhline(par[1],color='#999999', lw=1, ls=':', zorder=1,label=rf"$\phi_c(\infty)=${par[1]:.6f}$\pm${np.sqrt(cov[1]**2+np.std(pars[:4,0])**2):.6f}")
+    value_text=rf"$\phi_c(\infty)={par[1]:.6f}\pm{np.sqrt(cov[1]**2+np.std(pars[:4,0])**2):.6f}$" 
+    ax.axvline(0, color='#999999', lw=1.5, ls=':', zorder=1)
+    ax.axhline(par[1],color='#999999', lw=1.5, ls=':', zorder=1,label=value_text)
     # ins.legend()
     # ax.indicate_inset_zoom(ins, edgecolor='#999999', lw=0.7)
     ax.set_ylim(par[1]-err_comb*10,max(tau_crit)+1.5*max(tau_crit_err))
