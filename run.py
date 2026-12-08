@@ -19,13 +19,13 @@ from scipy.special import erf
 #----------------------------------------------------------------
 
 
-parser= argparse.ArgumentParser(add_help=False)
+parser= argparse.ArgumentParser(add_help=True)
 parser.add_argument("--input",help="folder to data to plot instead of running simulation",type=str,default="")
 parser.add_argument("--old_interval_find",help="Whether to use the old interval find method, ignore if you dont know what this does",type=bool,default=False)
-args,_ = parser.parse_known_args()
-read_data=args.input
 parser.add_argument("-t","--transition",help="The type of transition to use, current options: fast,slow,equal_size",required=True)
 args,_ = parser.parse_known_args()
+
+read_data=args.input
 ttype=args.transition.lower()
 #ttype=args.transition.lower()
 if not read_data:
