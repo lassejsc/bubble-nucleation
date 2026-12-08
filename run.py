@@ -19,7 +19,7 @@ from scipy.special import erf
 #----------------------------------------------------------------
 
 
-parser= argparse.ArgumentParser(add_help=True)
+parser= argparse.ArgumentParser(add_help=False)
 parser.add_argument("--input",help="folder to data to plot instead of running simulation",type=str,default="")
 parser.add_argument("--old_interval_find",help="Whether to use the old interval find method, ignore if you dont know what this does",type=bool,default=False)
 parser.add_argument("-t","--transition",help="The type of transition to use, current options: fast,slow,equal_size",required=True)
@@ -46,10 +46,10 @@ if not read_data:
     parser.add_argument("-n","--n_repeat",help="number of trials each thread does",required=True,type=int)
     parser.add_argument("-b","--boundaries", help="list of boundary sizes to simulate",nargs='+',required=True,type=int)
     parser.add_argument("--step",help="list of boundary sizes to simulate with step",nargs=1,required=False,type=int)
-else:
-    parser.add_argument("-plot",help="Whether to plot or not",action="store_true")
-    parser.add_argument("-s",help="Whether to save plots",action="store_true")
-    parser.add_argument("-plot_stability",help="Plot data with increasing cutoff at lower boundary size",action="store_true")
+if read_data or "--help" in sys.argv or "-h" in sys.argv:
+    parser.add_argument("--plot",help="Whether to plot or not, requires --input",action="store_true")
+    parser.add_argument("-s",help="Whether to save plots, requires --input",action="store_true")
+    parser.add_argument("--plot_stability",help="Plot data with increasing cutoff at lower boundary size, requires --input",action="store_true")
 
 
 parser.add_argument(

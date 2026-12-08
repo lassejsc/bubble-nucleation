@@ -58,8 +58,8 @@ def plot_linear_scaling(boundaries:list,tau_crit,tau_crit_err,nu,nu_err,fit,cut_
     # ins.legend()
     # ax.indicate_inset_zoom(ins, edgecolor='#999999', lw=0.7)
     ax.set_ylim(par[1]-err_comb,max(tau_crit)+1.5*np.max(tau_crit_err))
-    ax.set_xlim(-x_err[-1],boundaries[0]**(-1/nu)+2*x_err[0])
-    ax.legend(loc="upper left")
+    ax.set_xlim(-x_err[-1],boundaries[0]**(-1/nu)+1.5*x_err[0])
+    ax.legend()
     
 def plot_width_scaling(boundaries:list,nabla,nabla_err,fit):
     par,cov=fit
