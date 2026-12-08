@@ -16,14 +16,14 @@ def system_call(cmd,live_output=False):
     out = str(out,'utf-8').rstrip('\n')
     return out
 
-def read_dat_files(path):
+def read_dat_files(path,ttype):
     tau_crit=[]
     tau_crit_err=[]
     nabla=[]
     nabla_err=[]
-    dat_files=sorted(glob.glob(f"{path}/data_*_*.dat"))
-    if not os.path.exists(path):
-        raise ValueError("Path not found")
+    dat_files=sorted(glob.glob(f"{path}/data_*_*{ttype}*.dat"))
+    if not os.path.exists(path) or len(dat_files)<=1:
+        raise ValueError("Path not found/not enough data files")
     boundaries=[]
 
     for file in dat_files:
@@ -34,7 +34,7 @@ def read_dat_files(path):
     threads=None
     invalid_points=[]
     for boundary in boundaries: 
-        file=next(iter(glob.glob(f"{path}/data_{boundary}_*.dat")))
+        file=next(iter(glob.glob(f"{path}/data_{boundary}_*{ttype}*.dat")))
 
         #Do bunch of stupid things to get the repeats and threads
         grep=system_call(f"grep -Po repeat=\\d+ {file}")
