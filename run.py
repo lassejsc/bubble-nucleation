@@ -277,12 +277,10 @@ if not read_data:
         os.system("rm ./tmp/data.dat")
 
 if read_data:
-    
-    pars=[]
-
     from python_src.read_data import read_dat_files
     from python_src.scaling import scaling_fit,width_scaling,try_fit
 
+    pars=[]
     tau_crit,tau_crit_err,nabla,nabla_err,repeats,threads,boundaries= read_dat_files(read_data)
     current_time=time.strftime('%d-%h--%H:%M',time.localtime(time.time()))
     for i in range(len(boundaries)-2):
@@ -319,67 +317,13 @@ if read_data:
 
 if do_plot:
 
-
-    plt.rcParams['text.usetex'] = True
-    plt.rcParams.update({'font.size': 22})
-    b=np.linspace(0,1.1*boundaries[0]**(-1/full_nu),500)
-    
-    x=np.array(boundaries)**(-1/full_nu)
-    x_err=(1/full_nu**2*np.array(boundaries)**(-1/full_nu)*np.log(np.array(boundaries))*full_nu_err)
+    from python_src import plot 
     #tau_crit_err_test=np.sqrt(np.array(tau_crit_err)**2)#+(boundaries**(-1/nu_err-1))**2)
     #plt.errorbar(boundaries,tau_crit,yerr=tau_crit_err,linestyle=None)
     # plt.plot(b,finitescaling(b,*par),label=f"Fit,err={par[0],np.sqrt(np.diag(cov))[0]}")
 
-    ax=plt.gca()
-    par,cov=full_fit
-    y_fit=par[0]*b+par[1]
-    y_err=np.sqrt((cov[0]*b)**2+cov[1]**2)
     pars=np.array(pars)
-    err_comb=np.sqrt(cov[1]**2+np.std(pars[:4,0])**2)
-    print(par[1]+err_comb,par[1]-err_comb)
-    def draw(ax):
-        ax.plot(b,y_fit,label=rf"Scaling fit",color="r")
-        
-        ax.errorbar(x,tau_crit,yerr=tau_crit_err,xerr=x_err,fmt="o",
-                ms=3, mfc='white', mec='#222222', mew=0.7,   # small hollow points
-                ecolor='#777777', elinewidth=1,            # thin grey bars
-                capsize=2, capthick=0.6,                   # small caps
-                zorder=2)
-        ax.fill_between(
-            b,
-            y_fit - y_err,
-            y_fit + y_err,
-            color="b",
-            alpha=0.2,
-            label=r"$\pm1\sigma$ fit band",
-        )
-    draw(ax)
-    ax.set_xlabel(r"$L^{-1/\nu}$")
-    ax.set_ylabel(r"$\phi_c(L)$")
-
-    # ins = ax.inset_axes([0.60, 0.04, 0.37, 0.40])
-    # draw(ins)
-    # Nzoom=24
-    #ins.set_xlim(x[-1]-x_err[-1]*2,x[-Nzoom])
-    # ins.set_xlim(0,x[-Nzoom])
-    # ins.set_ylim(par[1]-err_comb*20,tau_crit[-Nzoom])#par[1]*(1+0.01))
-    # ins.tick_params(labelsize=7)
-    import matplotlib
-    ax.xaxis.set_major_locator(matplotlib.ticker.AutoLocator())
-    ax.xaxis.set_minor_locator(matplotlib.ticker.AutoMinorLocator())
-
-    ax.yaxis.set_major_locator(matplotlib.ticker.MaxNLocator(12))
-    ax.yaxis.set_minor_locator(matplotlib.ticker.AutoMinorLocator())
-
-    # ins.yaxis.set_major_locator(matplotlib.ticker.MaxNLocator(10))
-    # ins.yaxis.set_minor_locator(matplotlib.ticker.AutoMinorLocator())
-    value_text=rf"$\phi_c(\infty)={par[1]:.6f}\pm{np.sqrt(cov[1]**2+np.std(pars[:4,0])**2):.6f}$" 
-    ax.axvline(0, color='#999999', lw=1.5, ls=':', zorder=1)
-    ax.axhline(par[1],color='#999999', lw=1.5, ls=':', zorder=1,label=value_text)
-    # ins.legend()
-    # ax.indicate_inset_zoom(ins, edgecolor='#999999', lw=0.7)
-    ax.set_ylim(par[1]-err_comb*10,max(tau_crit)+1.5*max(tau_crit_err))
-    ax.legend(loc="upper left")
+    plot.plot_linear_scaling(boundaries,tau_crit,tau_crit_err,full_nu,full_nu_err,full_fit,np.std(pars[:4,0]))
     plt.show()
     # plt.savefig(fname=f"fig_2_{current_time}_{ttype}.png")
 
