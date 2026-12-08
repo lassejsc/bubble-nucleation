@@ -285,15 +285,24 @@ if read_data:
     current_time=time.strftime('%d-%h--%H:%M',time.localtime(time.time()))
     for i in range(len(boundaries)-2):
         nu_scaling_fit=try_fit(width_scaling,boundaries[i:],nabla[i:],nabla_err[i:])
+        # def func(x,a,b):
+        #     return -x*1/a+b
+        # nu_scaling_fit1=curve_fit(func,np.log(np.array(boundaries[i:])),np.log(np.array(nabla[i:])),sigma=np.array(nabla_err[i:])/np.array(nabla[i:]),absolute_sigma=True,maxfev=1000)
+        # print(nu_scaling_fit1[0][0],np.sqrt(np.diag(nu_scaling_fit1[1]))[0])
         if nu_scaling_fit is None:
             print("Warning: width scaling fit failed. Stopping")
             break
         par,cov=nu_scaling_fit
+        # nu=-1/par[0]
+        # nu_err=np.sqrt(np.diag(cov))[0]*par[0]**(-2)
 
+        # print(f"Boundary sizes: {boundaries[i]}...{boundaries[-1]}\n\tNu exponent: {nu}\t\t Error: {nu_err}")#,np.sqrt(np.diag(cov))[:])
         print(f"Boundary sizes: {boundaries[i]}...{boundaries[-1]}\n\tNu exponent: {par[0]}\t\t Error: {np.sqrt(np.diag(cov))[0]}")#,np.sqrt(np.diag(cov))[:])
         #Critical exponent nu
         nu=par[0]
         nu_err=np.sqrt(np.diag(cov))[0]
+        # nu=nu_scaling_fit1[0][0]
+        # nu_err=np.sqrt(np.diag(nu_scaling_fit1[1]))[0]
 
         #Initial guess and bounds for ODR fit
         fbeta0=[10,tau_crit[-1]]
@@ -302,7 +311,7 @@ if read_data:
         else:
             fbounds=([0,tau_crit[-1]*(1-0.01)],[10,tau_crit[-1]*(1+0.01)])
         finite_scaling_fit=scaling_fit(boundaries[i:],nu,nu_err,tau_crit[i:],tau_crit_err[i:],fbeta0,fbounds)
-
+        
         if i==0:
             full_nu=nu
             full_nu_err=nu_err
@@ -324,6 +333,11 @@ if do_plot:
 
     pars=np.array(pars)
     plot.plot_linear_scaling(boundaries,tau_crit,tau_crit_err,full_nu,full_nu_err,full_fit,np.std(pars[:4,0]))
+    
+    plt.cla()
+    nu_scaling_fit=try_fit(width_scaling,boundaries[:],nabla[:],nabla_err[:])
+    if scaling_fit:
+        plot.plot_width_scaling(boundaries,nabla,nabla_err,nu_scaling_fit)
     plt.show()
     # plt.savefig(fname=f"fig_2_{current_time}_{ttype}.png")
 

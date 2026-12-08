@@ -12,12 +12,12 @@ def plot_linear_scaling(boundaries:list,tau_crit,tau_crit_err,nu,nu_err,fit,cut_
     x_err=(1/nu**2*np.array(boundaries)**(-1/nu)*np.log(np.array(boundaries))*nu_err)
    
     ax=plt.gca()
-    par,cov=fit
+    par,sigma=fit
     y_fit=par[0]*b+par[1]
-    y_err=np.sqrt((cov[0]*b)**2+cov[1]**2)
-    err_comb=np.sqrt(cov[1]**2+np.std(cut_off_err)**2)
+    y_err=np.sqrt((sigma[0]*b)**2+sigma[1]**2)
+    err_comb=np.sqrt(sigma[1]**2+cut_off_err**2)
     def draw(ax):
-        ax.plot(b,y_fit,label=rf"Scaling fit",color="r")
+        ax.plot(b,y_fit,label=r"Scaling fit",color="r")
         
         ax.errorbar(x,tau_crit,yerr=tau_crit_err,xerr=x_err,fmt="o",
                 ms=3, mfc='white', mec='#222222', mew=0.7,   # small hollow points
@@ -59,4 +59,36 @@ def plot_linear_scaling(boundaries:list,tau_crit,tau_crit_err,nu,nu_err,fit,cut_
     ax.set_ylim(par[1]-err_comb*10,max(tau_crit)+1.5*max(tau_crit_err))
     ax.legend(loc="upper left")
     
+def plot_width_scaling(boundaries:list,nabla,nabla_err,fit):
+    par,cov=fit
+    ax=plt.gca()
+    sigma=np.sqrt(np.diag(cov))
 
+    b=np.linspace(boundaries[0],boundaries[-1],500)
+    y_err=np.sqrt((b**(-1/par[0])*sigma[1])**2+(b**(-1/par[0])*np.log(b)*par[0]**(-2)*sigma[0])**2)
+    y_fit=par[1]*b**(-1/par[0])
+
+    value_text=r"$L^{{-1/\nu_f}}$ fit"
+    ax.set_title(rf"$\nu_f={par[0]:.6f}\pm{sigma[0]:.6f}$")
+    def draw(ax):
+        ax.plot(b,par[1]*b**(-1/par[0]),color="r",label=value_text)
+        ax.errorbar(boundaries,nabla,yerr=nabla_err,fmt="o",
+                ms=3, mfc='white', mec='#222222', mew=0.7,   # small hollow points
+                ecolor='#777777', elinewidth=1,            # thin grey bars
+                capsize=2, capthick=0.6,                   # small caps
+                zorder=2)
+        ax.fill_between(
+            b,
+            y_fit-y_err,
+            y_fit+y_err,
+            color="b",
+            alpha=0.2,
+            label=r"$\pm1\sigma$ fit band",
+        )
+    draw(ax)
+    ax.legend()
+
+    ax.set_xlabel(r"$L$")
+    ax.set_ylabel(r"$\Delta(L)$")
+    print(value_text)
+    
