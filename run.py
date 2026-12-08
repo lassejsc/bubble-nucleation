@@ -114,13 +114,7 @@ if not read_data:
     try:
         os.mkdir("tmp")
     except FileExistsError:
-        answ=input("tmp exists, remove? (y/n)")
-        
-        if answ.lower()=="y":
-            os.system("rm -r ./tmp/")
-            os.mkdir("tmp")
-            print("Removed tmp, running...")
-            
+        print("Found ./tmp/ already") 
 #----------------------------------------------------------------
 #   Main loop
 #
