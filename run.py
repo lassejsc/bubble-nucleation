@@ -172,6 +172,7 @@ if not read_data:
     
     tau_crit=[]
     tau_crit_err=[]
+    last_midpoint=None
     for i,boundary in enumerate(boundaries):
         os.system(f"touch ./tmp/data_{pid}.dat")
         start=time.time()
@@ -226,6 +227,10 @@ if not read_data:
         data=data[:,np.argsort(data[0])]
         mask=np.logical_and(data[1]>=0.35,data[1]<=0.65) #Mask out data not in correct range
         taus=data[0][mask]
+
+        rejections_low=np.count_nonzero(data[1]<0.35)
+        rejections_high=np.count_nonzero(data[1]>0.65)
+
         probabilities=data[1][mask]
         error_max=np.array(error_max)[mask]
         error_both=np.array(error_both)[mask]
@@ -243,22 +248,37 @@ if not read_data:
         tau_crit_err.append(fit_error[0])
         tau_crit.append(par[0])
 
+        # tau_upper=taus[-1]
+        # tau_lower=taus[0]
+        tau_lower,tau_upper=np.interp([0.3,0.6],probabilities,taus)
+        
         current_width=np.abs(tau_upper-tau_lower)
-        tau_upper=taus[-1]
-        tau_lower=taus[0]
         #Adjust the interval we are looking at based on finite scaling expectetations.
         if not use_old_interval_find:
-            mid_point=(tau_upper-tau_lower)/2+tau_lower
+            # mid_point=(tau_upper-tau_lower)/2+tau_lower
+            mid_point=np.interp(0.5,probabilities,taus)
+            #Mid point for larger volumes should always tend towards smaller values
+            if last_midpoint and mid_point>last_midpoint: 
+                mid_point=last_midpoint
+            last_midpoint=mid_point
+
             if i+1<=len(boundaries)-1:
-                next_width=(boundaries[i+1]/boundary)**(-1/0.876)*current_width
+                next_width_low=(boundaries[i+1]/boundary)**(-1/0.876)*current_width/1.5
+                next_width_high=next_width_low/1.5
+                print(rejections_low,rejections_high)
+                if rejections_low>0:
+                   next_width_low*=0.99 
+                if rejections_high>0:
+                    next_width_high*=0.99
                 #we dont want the width to be too narrow nor too wide
                 #we would expect it to be half but we found this to be too strict as there is some uncertainty here
                 #on the otherhand 1 would capture the whole interval, hence too wide.
                 #hence we use 1.5 as a nice middle ground, but this could be made adjustable
-                tau_upper=mid_point+next_width/1.5 
-                tau_lower=mid_point-next_width/1.5
+                tau_upper=mid_point+next_width_high
+                tau_lower=mid_point-next_width_low
 
-            #print(tau_upper,tau_lower,mid_point,par[0],current_width,next_width,taus[0],taus[-1])
+
+            print(tau_upper,tau_lower,mid_point,par[0],current_width,taus[0],taus[-1])
         
         #Save data
         data=np.array(np.hstack([par,fit_error]))
