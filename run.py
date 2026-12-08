@@ -31,10 +31,10 @@ ttype=args.transition.lower()
 if not read_data:
 
     if ttype=="fast":
-        parser.add_argument("-G_f",help="value of percolation rate Gamma(t_f)=Gamma_f (default=1) should not make difference if changed if properly scaled",required=False,default=1)
+        parser.add_argument("-G_f",help="value of percolation rate Gamma(t_f)=Gamma_f (default=1) should not make difference if changed if properly scaled",required=False,default=1,type=float)
         parser.add_argument("-t0",help="Interval where to start searching from, if you use non-default -G_f this should be changed",nargs="+",required=False,type=float,default=[-1.04,-1])
     elif ttype=="slow":
-        parser.add_argument("-G_0",help="value of constant percolation rate Gamma_0 for vacuum (default=1)",required=False)
+        parser.add_argument("-G_0",help="value of constant percolation rate Gamma_0 for vacuum (default=1)",required=False,type=float)
         parser.add_argument("-h0","--hubble",help="value of the hubble constant at start of transition( dev purposes only )",default=1)
         parser.add_argument("-t0",help="Interval where to start searching from, if you use non-default -G_0 this should be changed",nargs="+",required=False,type=float,default=[-0.369,-0.363])
     elif ttype=="equal_size":
