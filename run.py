@@ -120,9 +120,7 @@ if not read_data:
             os.system("rm -r ./tmp/")
             os.mkdir("tmp")
             print("Removed tmp, running...")
-        else:
-            print("Quitting")
-            sys.exit()
+            
 #----------------------------------------------------------------
 #   Main loop
 #
@@ -146,7 +144,7 @@ if not read_data:
         adjust_size=0.001
 #Aim for 0.35-0.65 for symmetric error at 1000 repeats
 
-
+    pid=os.getpid()
     start=time.time()
     result="" 
     #Try to adjust the initial interval such that we start from roughly correct area
@@ -159,8 +157,8 @@ if not read_data:
                 if ttype=="slow":
                     result = integrate.quad(lambda x:N_integrand(x),-1,tau )[0]*boundaries[0]**3
 
-                os.system(f"./{simulation_name} {tau} {p_f} {boundaries[0]} {repeat_step} {threads} {hubble} {result} >> ./tmp/data_test.dat")
-            taus, successes = np.loadtxt("./tmp/data_test.dat",unpack=True)
+                os.system(f"./{simulation_name} {tau} {p_f} {boundaries[0]} {repeat_step} {threads} {hubble} {result} >> ./tmp/data_test_{pid}.dat")
+            taus, successes = np.loadtxt(f"./tmp/data_test_{pid}.dat",unpack=True)
             for i,(tau,success) in enumerate(zip(taus,successes)):
                 if success>successes[i-1]:
                     prob=success/(repeat_step*threads)
@@ -172,7 +170,7 @@ if not read_data:
 
             #probabilities = successes/(threads*repeats)
             print(tau_lower,tau_upper)
-            os.system("rm ./tmp/data_test.dat")
+            os.system(f"rm ./tmp/data_test_{pid}.dat")
         print(f"Refinement {time.time()-start}s")
         taus = np.linspace((tau_lower+tau_upper)/2,1,tau_div)
         tau=tau_lower-(tau_upper-tau_lower)/3
@@ -180,7 +178,7 @@ if not read_data:
     tau_crit=[]
     tau_crit_err=[]
     for i,boundary in enumerate(boundaries):
-        os.system("touch ./tmp/data.dat")
+        os.system(f"touch ./tmp/data_{pid}.dat")
         start=time.time()
         if use_old_interval_find:
 
@@ -189,8 +187,8 @@ if not read_data:
                 if ttype=="slow":
                     result = integrate.quad(lambda x:N_integrand(x),-1,tau )[0]*boundary**3
 
-                os.system(f"./{simulation_name} {tau} {p_f} {boundary} {repeats} {threads} {hubble} {result} >> ./tmp/data.dat")
-                taus, successes = np.loadtxt("./tmp/data.dat",unpack=True)
+                os.system(f"./{simulation_name} {tau} {p_f} {boundary} {repeats} {threads} {hubble} {result} >> ./tmp/data_{pid}.dat")
+                taus, successes = np.loadtxt(f"./tmp/data_{pid}.dat",unpack=True)
                 try:
                     probability = successes[-1]/(repeats*threads) 
                 except IndexError:
@@ -208,7 +206,7 @@ if not read_data:
                     result = integrate.quad(lambda x:N_integrand(x),-1,tau )[0]*boundary**3
 
                 #print(f"./{simulation_name} {tau} {p_f} {boundary} {repeats} {threads} {hubble} {result} >> ./tmp/data.dat")
-                os.system(f"./{simulation_name} {tau} {p_f} {boundary} {repeats} {threads} {hubble} {result} >> ./tmp/data.dat")
+                os.system(f"./{simulation_name} {tau} {p_f} {boundary} {repeats} {threads} {hubble} {result} >> ./tmp/data_{pid}.dat")
             
 
         print(f"Step took: {(time.time()-start)/60} min")
@@ -221,7 +219,7 @@ if not read_data:
 
         error_both=[]
         error_max=[]
-        taus,successes = np.loadtxt("./tmp/data.dat",unpack=True)
+        taus,successes = np.loadtxt(f"./tmp/data_{pid}.dat",unpack=True)
         probabilities = successes/(threads*repeats)
         for tau_l,probability in zip(taus,probabilities):
             error = wilson(0.69,probability,threads*repeats)
@@ -275,10 +273,10 @@ if not read_data:
         First row:         tau_crit,nabla,tau_crit_fit_error,nabla_fit_error\n\
         Rows after this:   tau,probability, wilson_low, wilson_high")
         current_time=time.strftime('%d-%h--%H:%M',time.localtime(time.time()))
-        np.savetxt(f"data_{boundary}_{current_time}_wil_{simulation_name}.dat",data,header=f"Boundary size = {boundary},repeat={repeats},threads={threads}\n {comment}")
-        os.system("rm ./tmp/data.dat")
+        np.savetxt(f"data_{boundary}_{current_time}_wil_{simulation_name}_{pid}.dat",data,header=f"Boundary size = {boundary},repeat={repeats},threads={threads}\n {comment}")
+        os.system(f"rm ./tmp/data_{pid}.dat")
 
-    os.system("rm -r ./tmp/")
+    #os.system("rm -r ./tmp/")
 
 if read_data:
     from python_src.read_data import read_dat_files
