@@ -46,8 +46,9 @@ if not read_data:
     parser.add_argument("-b","--boundaries", help="list of boundary sizes to simulate",nargs='+',required=True,type=int)
     parser.add_argument("--step",help="list of boundary sizes to simulate with step",nargs=1,required=False,type=int)
 else:
-    parser.add_argument("--plot",help="Whether to plot or not",type=bool)
-    parser.add_argument("--plot_stability",help="Plot data with increasing cutoff at lower boundary size",type=bool)
+    parser.add_argument("-plot",help="Whether to plot or not",action="store_true")
+    parser.add_argument("-s",help="Whether to save plots",action="store_true")
+    parser.add_argument("-plot_stability",help="Plot data with increasing cutoff at lower boundary size",action="store_true")
 
 
 parser.add_argument(
@@ -61,6 +62,7 @@ args=parser.parse_args()
 
 do_plot=args.plot
 do_plot_stability=args.plot_stability
+save_plot=args.s
 #Main repeats
 
 if not read_data:
@@ -276,6 +278,8 @@ if not read_data:
         np.savetxt(f"data_{boundary}_{current_time}_wil_{simulation_name}.dat",data,header=f"Boundary size = {boundary},repeat={repeats},threads={threads}\n {comment}")
         os.system("rm ./tmp/data.dat")
 
+    os.system("rm -r ./tmp/")
+
 if read_data:
     from python_src.read_data import read_dat_files
     from python_src.scaling import scaling_fit,width_scaling,try_fit
@@ -332,14 +336,21 @@ if do_plot:
     # plt.plot(b,finitescaling(b,*par),label=f"Fit,err={par[0],np.sqrt(np.diag(cov))[0]}")
 
     pars=np.array(pars)
-    plot.plot_linear_scaling(boundaries,tau_crit,tau_crit_err,full_nu,full_nu_err,full_fit,np.std(pars[:4,0]))
-    
-    plt.cla()
-    nu_scaling_fit=try_fit(width_scaling,boundaries[:],nabla[:],nabla_err[:])
-    if scaling_fit:
-        plot.plot_width_scaling(boundaries,nabla,nabla_err,nu_scaling_fit)
-    plt.show()
-    # plt.savefig(fname=f"fig_2_{current_time}_{ttype}.png")
 
-if not read_data:
-    os.system("rm -r ./tmp/")
+    #FSS fit
+    plot.plot_linear_scaling(boundaries,tau_crit,tau_crit_err,full_nu,full_nu_err,full_fit,np.std(pars[:6,0]),y_var="\\eta")
+    if save_plot:
+        plt.savefig(fname="plot_linear_ffs_scaling.png")
+    else:
+        plt.show()
+
+    plt.cla()
+
+    #Width scaling fit
+    nu_scaling_fit=try_fit(width_scaling,boundaries[:],nabla[:],nabla_err[:])
+    plot.plot_width_scaling(boundaries,nabla,nabla_err,nu_scaling_fit)
+    if save_plot:
+        plt.savefig(fname="plot_nu_width_scaling.png")
+    else:
+        plt.show()
+

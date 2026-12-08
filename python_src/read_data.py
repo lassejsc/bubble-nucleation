@@ -1,6 +1,7 @@
 import subprocess
 import glob
 import numpy as np
+import os
 
 def system_call(cmd,live_output=False):
     with subprocess.Popen(cmd.split(" "),stdout=subprocess.PIPE,stderr=subprocess.PIPE) as proc:
@@ -21,6 +22,8 @@ def read_dat_files(path):
     nabla=[]
     nabla_err=[]
     dat_files=sorted(glob.glob(f"{path}/data_*_*.dat"))
+    if not os.path.exists(path):
+        raise ValueError("Path not found")
     boundaries=[]
 
     for file in dat_files:
@@ -29,7 +32,7 @@ def read_dat_files(path):
     boundaries=sorted(boundaries)
     repeats=None 
     threads=None
-
+    invalid_points=[]
     for boundary in boundaries: 
         file=next(iter(glob.glob(f"{path}/data_{boundary}_*.dat")))
 
@@ -49,10 +52,16 @@ def read_dat_files(path):
         boundary=file.split("_")[1] #the boundary should be in the filename
         #The actual data
         data=np.loadtxt(file)
+        if data[0][2]==np.inf: #remove ones with inf error for some reason, this has happened before.
+            invalid_points.append(boundary)
+            continue
         tau_crit.append(data[0][0]) #0 
         tau_crit_err.append(data[0][2]) #2
         
         nabla.append(data[0][1])  
         nabla_err.append(data[0][3]) #2
+    for to_be_removed in invalid_points: #too lazy to think of a nicer way, wont matter much anyway
+        print(boundaries,to_be_removed,invalid_points)
+        boundaries.remove(int(to_be_removed))
     return tau_crit,tau_crit_err,nabla,nabla_err,repeats,threads,boundaries
 
