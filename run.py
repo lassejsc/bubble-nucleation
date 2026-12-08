@@ -20,13 +20,15 @@ from scipy.special import erf
 
 
 parser= argparse.ArgumentParser(add_help=False)
-parser.add_argument("-t","--transition",help="The type of transition to use, current options: fast,slow,equal_size",required=True)
 parser.add_argument("--input",help="folder to data to plot instead of running simulation",type=str,default="")
 parser.add_argument("--old_interval_find",help="Whether to use the old interval find method, ignore if you dont know what this does",type=bool,default=False)
 args,_ = parser.parse_known_args()
 read_data=args.input
-ttype=args.transition.lower()
+#ttype=args.transition.lower()
 if not read_data:
+    parser.add_argument("-t","--transition",help="The type of transition to use, current options: fast,slow,equal_size",required=True)
+    args,_ = parser.parse_known_args()
+    ttype=args.transition.lower()
     if ttype=="fast":
         parser.add_argument("-G_f",help="value of percolation rate Gamma(t_f)=Gamma_f (default=1) should not make difference if changed if properly scaled",required=False,default=1)
         parser.add_argument("-t0",help="Interval where to start searching from, if you use non-default -G_f this should be changed",nargs="+",required=False,type=float,default=[-1.04,-1])
