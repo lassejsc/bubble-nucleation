@@ -32,16 +32,16 @@ if not read_data:
 
     if ttype=="fast":
         parser.add_argument("-G_f",help="value of percolation rate Gamma(t_f)=Gamma_f (default=1) should not make difference if changed if properly scaled",required=False,default=1,type=float)
-        parser.add_argument("-t0",help="Interval where to start searching from, if you use non-default -G_f this should be changed",nargs="+",required=False,type=float,default=[-1.04,-1])
+        parser.add_argument("--tau_init",help="Interval where to start searching from, if you use non-default -G_f this should be changed",nargs="+",required=False,type=float,default=[-1.04,-1])
     elif ttype=="slow":
         parser.add_argument("-G_0",help="value of constant percolation rate Gamma_0 for vacuum (default=1)",required=False,type=float)
         parser.add_argument("-h0","--hubble",help="value of the hubble constant at start of transition( dev purposes only )",default=1)
-        parser.add_argument("-t0",help="Interval where to start searching from, if you use non-default -G_0 this should be changed",nargs="+",required=False,type=float,default=[-0.369,-0.363])
+        parser.add_argument("--tau_init",help="Interval where to start searching from, if you use non-default -G_0 this should be changed",nargs="+",required=False,type=float,default=[-0.369,-0.363])
     elif ttype=="equal_size":
         parser.add_argument("-r","--radius",help="bubble radii",required=True)
     else:
         raise ValueError(f"Unknown transition type: {args.transition}\n Available types are (fast,slow,equal_size)")
-
+    parser.add_argument("-d","--div",help="Number of points to sample from single system size for step function fit, default=8",type=int,required=False,default=8)
     parser.add_argument("-j","--threads",help="number of threads to use, total trials is threads*n_repeat",required=True,type=int)
     parser.add_argument("-n","--n_repeat",help="number of trials each thread does",required=True,type=int)
     parser.add_argument("-b","--boundaries", help="list of boundary sizes to simulate",nargs='+',required=True,type=int)
@@ -70,12 +70,13 @@ if not read_data:
     hubble=""
     repeats=args.n_repeat
     threads=args.threads
+    tau_div=args.div
     step=args.step
     use_old_interval_find=args.old_interval_find 
 
     if ttype!="equal_size":
-        tau_upper=args.t0[1]
-        tau_lower=args.t0[0]
+        tau_upper=args.tau_init[1]
+        tau_lower=args.tau_init[0]
     if ttype=="slow":
         p_f=args.G_0
         simulation_name="slow_transition_sim.o"
@@ -127,15 +128,15 @@ if not read_data:
     repeat_fork=1
 
     if ttype=="equal_size":
-        tau_div=14
+        #tau_div=14
         tau_upper=0.294
         tau_lower=0.287
         adjust_size=0.001
     elif ttype=="fast":
-        tau_div=10
+        #tau_div=10
         adjust_size=0.05
     else:
-        tau_div=10
+        #tau_div=10
         adjust_size=0.001
 #Aim for 0.35-0.65 for symmetric error at 1000 repeats
 
@@ -201,7 +202,7 @@ if not read_data:
                 if ttype=="slow":
                     result = integrate.quad(lambda x:N_integrand(x),-1,tau )[0]*boundary**3
 
-                #print(f"./{simulation_name} {tau} {p_f} {boundary} {repeats} {threads} {hubble} {result} >> ./tmp/data.dat")
+                print(f"./{simulation_name} {tau} {p_f} {boundary} {repeats} {threads} {hubble} {result} >> ./tmp/data.dat")
                 os.system(f"./{simulation_name} {tau} {p_f} {boundary} {repeats} {threads} {hubble} {result} >> ./tmp/data_{pid}.dat")
             
 
