@@ -94,6 +94,8 @@ program simu
   !Move to first inside loop
 
     !For whatever reason seed = 0 breaks everything. 
+    !
+    N_cells=0
     call sed(seed,mt,mti,test_var)
     do i=1,repeats
 
@@ -155,7 +157,6 @@ program simu
         integer:: seed
         beta=(8.0_qp*pi*p_0)**(1.0_qp/4.0_qp) 
 
-        N_cells=0
         volume=boundary**3 
         N_bub=0
 
@@ -291,7 +292,7 @@ program simu
         else
             print*,"Could not access /dev/urandom/"
         endif 
-        !seed=130948
+        seed=130948
         call sgrnd(seed,mt,mti)
 
     end subroutine

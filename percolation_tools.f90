@@ -71,7 +71,7 @@ contains
         endif
         !Allocating the cell array if not allocated
         if (.not. allocated(cell(cell_coords(1),cell_coords(2),cell_coords(3))%bubblearray)) then
-            allocate(cell(cell_coords(1),cell_coords(2),cell_coords(3))%bubblearray(ceiling(2.0_qp*N_f/N_cells)))  !Consumes ton of time
+            allocate(cell(cell_coords(1),cell_coords(2),cell_coords(3))%bubblearray(ceiling(1.5_qp*N_f/N_cells)))  !Consumes ton of time
             cell(cell_coords(1),cell_coords(2),cell_coords(3))%count=0
         endif
         cell(cell_coords(1),cell_coords(2),cell_coords(3))%count=cell(cell_coords(1),cell_coords(2),cell_coords(3))%count+1
