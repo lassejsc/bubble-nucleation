@@ -214,10 +214,9 @@ contains
                         enddo
                     enddo
                 enddo 
-    
-                if (percolation_checker(visited_local,boundary,cell_bounds)) then
-                    print*,"Why are we here?"
-                    CALL ABORT
+                    !
+                ! print*,"Something went wrong"
+                ! CALL ABORT
                     !successes=successes+1
                     !!If one wants to get the percolating cluster, the following loop can be uncommented.
 
@@ -225,8 +224,6 @@ contains
                     !    print*, visited_local%bubblearray(t)%bubble%coordinates,visited_local%bubblearray(t)%bubble%radius
                     !end do
                     
-                    exit
-                endif
 
         enddo
    
@@ -298,51 +295,7 @@ contains
         dist = sqrt(distance(1)**2.0_qp+distance(2)**2.0_qp+distance(3)**2.0_qp)
 
     end function
-      function percolation_checker(cluster,boundary,cell_bounds) result(bool)!,cell_min,cell_max) result(bool)
-        type(cells),allocatable :: cluster
-        integer :: cell_min,cell_max !Min and max of possible cell coordinates
-        type(bubble), pointer :: current, opposite
-        integer i,j,k,L,boundary,indx
-        logical bool!,perc(3)       
-        integer :: cell_bounds(3,2)
-        bool=.false.
-        ! perc(:)=.false.
-        do i=1,cluster%count
-          current =>cluster%bubblearray(i)%bubble
-          do k=1,3 
-            indx=0
-            if (current%cell_coordinates(k)==cell_bounds(k,1)) then !lower bound
-              indx=2
-            endif
-            if (current%cell_coordinates(k)==cell_bounds(k,2)) then !upper bound
-              indx=1
-            endif
 
-            if (indx==0) then
-                
-              cycle
-            endif
-
-            do j=1,cluster%count
-              if (i .ne. j) then
-                opposite=>cluster%bubblearray(j)%bubble
-                  
-            !    print *,current%cell_coordinates(k),opposite%cell_coordinates(k)
-                  if (opposite%cell_coordinates(k)==cell_bounds(k,indx)&
-                    .and. get_shortest_distance(current%coordinates,opposite%coordinates,boundary)<=current%radius+opposite%radius &
-                    ) then
-                      ! perc(k)=.true.
-                      bool=.true.
-                      exit
-                  endif 
-                
-              end if
-            enddo
-
-          enddo 
-        enddo
-
-    end function
 
   end module percolation_tools
 

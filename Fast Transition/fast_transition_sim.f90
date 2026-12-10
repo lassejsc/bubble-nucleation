@@ -292,7 +292,7 @@ program simu
         else
             print*,"Could not access /dev/urandom/"
         endif 
-        seed=130948
+        ! seed=130948
         call sgrnd(seed,mt,mti)
 
     end subroutine
